@@ -33,7 +33,7 @@
 游戏更新后数值可能有出入，一切以游戏内成分光谱仪读到的为准。
 
 ## 下载
-
+- 在线版：https://arksbishop.github.io/probably-stolen-chem-calculator/
 - 离线版：[Releases](../../releases) 里的 zip，解压后双击 `index.html`
 
 ## 更新
