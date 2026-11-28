@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="《深空当铺》化学流程计算器：填一锅料的实测成分，按顺序算出每步投加量、带入的难除杂质，以及最终份数与纯度。">
+<meta property="og:title" content="深空当铺 · 化学流程计算器">
+<meta property="og:description" content="填一锅料的实测成分，按顺序算出每步加多少、带入多少难除杂质、最后出几份。">
+<meta property="og:type" content="website">
+<title>深空当铺 · 化学流程计算器</title>
+<style>
+:root{
+  --bg:#0a0e13; --panel:#121a24; --panel2:#0e151e; --line:#22303f;
+  --text:#dce7f3; --dim:#8ba0b6; --dim2:#63788e;
+  --acc:#4dd6c1; --acc2:#f0b35e; --danger:#ff6b6b; --ok:#5ad19a; --warn:#f5c542;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1100px 520px at 12% -8%,#152534 0%,#0a0e13 58%) no-repeat,#0a0e13;
+  color:var(--text);font:14px/1.62 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  min-height:100vh;-webkit-font-smoothing:antialiased;
+}
+a{color:var(--acc)}
+h1,h2,h3{margin:0;font-weight:600}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 18px 60px}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.badge{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);border:1px solid rgba(77,214,193,.35);border-radius:4px;padding:2px 7px;margin-bottom:8px}
+header.top h1{font-size:23px;letter-spacing:.02em}
+header.top .sub{color:var(--dim);font-size:12.5px;margin-top:6px}
+.unit-toggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.unit-toggle button{background:transparent;color:var(--dim);border:0;padding:7px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.unit-toggle button.on{background:rgba(77,214,193,.14);color:var(--acc)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{
+  background:var(--panel);border:1px solid var(--line);color:var(--dim);
+  padding:9px 14px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px;
+  display:flex;align-items:center;gap:7px;transition:.15s;
+}
+.tabs button:hover{border-color:#2f445a;color:var(--text)}
+.tabs button.on{background:rgba(77,214,193,.11);border-color:rgba(77,214,193,.5);color:var(--acc)}
+.tabs .u{font-size:11px;color:var(--dim2)}
+.toolbar{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:12.5px}
+.trow{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.trow label{color:var(--dim);display:flex;align-items:center;gap:7px}
+.trow.actions{gap:12px}
+.trow.actions button{font:inherit;font-size:13.5px;padding:9px 34px;border-radius:9px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.trow.actions .primary{background:linear-gradient(180deg,#57e0c9,#35b8a3);color:#04211d;font-weight:600;border-color:#7ef0dc;box-shadow:0 2px 14px rgba(77,214,193,.25)}
+.trow.actions .primary:hover:not(:disabled){filter:brightness(1.08)}
+.trow.actions .primary:disabled{background:#1b2a33;color:#556;border-color:var(--line);box-shadow:none;cursor:not-allowed;filter:none}
+.trow.actions .ghost{background:transparent;border-color:var(--line);color:var(--dim)}
+.trow.actions .ghost:hover:not(:disabled){border-color:rgba(77,214,193,.5);color:var(--acc)}
+.trow.actions .ghost:disabled{opacity:.35;cursor:not-allowed}
+.trow.actions .hint{color:var(--dim2);font-size:12px}
+.layout{display:flex;flex-direction:column;gap:16px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:980px){.duo{grid-template-columns:1fr}}
+.panel.locked input,.panel.locked select{cursor:not-allowed}
+.panel.locked button{pointer-events:none;opacity:.5}
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+.panel h2{font-size:13px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.panel h2 .n{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;border-radius:50%;background:rgba(77,214,193,.14);color:var(--acc);font-size:10.5px;letter-spacing:0}
+.panel h2 .act{margin-left:auto;font-size:11.5px;color:var(--dim2);cursor:pointer;text-transform:none;letter-spacing:0}
+.panel h2 .act:hover{color:var(--acc)}
+.seg{display:flex;background:#0b1119;border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;background:transparent;border:0;color:var(--dim);padding:7px 6px;border-radius:7px;cursor:pointer;font:inherit;font-size:12.5px}
+.seg button.on{background:rgba(77,214,193,.13);color:var(--acc)}
+.field{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.field>label{color:var(--dim);font-size:12.5px;min-width:96px}
+.hint{color:var(--dim2);font-size:11.5px}
+input[type=number],input[type=text],select{
+  background:#0b1119;border:1px solid var(--line);color:var(--text);border-radius:7px;
+  padding:6px 9px;font:inherit;font-size:13px;font-family:inherit;min-width:0;width:92px;
+}
+input:focus,select:focus{outline:none;border-color:rgba(77,214,193,.55)}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:right;padding:4px 6px;border-bottom:1px solid rgba(34,48,63,.7);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--dim2);font-weight:500;font-size:11px}
+tr:last-child td{border-bottom:0}
+.cmp input{width:82px;text-align:right;font-family:var(--mono);font-size:12px;padding:3px 6px}
+.cmp .sticky td:first-child{color:#ffb3b3}
+.cmp tr.sep td{color:var(--dim2);font-size:11px;padding-top:10px;border-bottom:1px solid var(--line)}
+.cmp tr.reg td:first-child{color:#9ad2ff}
+.cmp tr.reqrow td:first-child{color:var(--acc)}
+.tag.req{background:rgba(77,214,193,.13);color:var(--acc)}
+.cmp tfoot td{color:var(--dim2);font-size:11.5px;padding-top:7px}
+.tr-on td{background:rgba(77,214,193,.05)}
+.step{border:1px solid var(--line);border-radius:11px;padding:12px 13px;margin-bottom:11px;background:rgba(255,255,255,.014)}
+.step h4{margin:0 0 3px;font-size:13.5px;color:var(--text);display:flex;align-items:center;gap:8px}
+.step h4 .idx{display:inline-flex;width:19px;height:19px;border-radius:6px;background:rgba(77,214,193,.13);color:var(--acc);font-size:11px;align-items:center;justify-content:center;font-family:var(--mono);flex:0 0 auto}
+.step .temp{font-size:11.5px;color:var(--acc2);margin:2px 0 8px}
+.step .temp::before{content:"温度 "}
+.step table{font-family:var(--mono)}
+.step td:first-child{font-family:inherit;color:var(--dim)}
+.step .note{font-size:11.5px;color:var(--dim2);margin-top:8px;line-height:1.7}
+.addbox{border:1px solid rgba(240,179,94,.5);background:rgba(240,179,94,.075);border-radius:8px;padding:9px 11px;margin:6px 0 10px}
+.addbox .lb{font-size:10px;letter-spacing:.14em;color:var(--acc2);text-transform:uppercase;display:block;margin-bottom:2px}
+.addrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px;margin-top:2px}
+.addrow b{font-family:var(--mono);font-size:17px;color:var(--acc2);line-height:1.2}
+.addrow .nm{font-size:12.5px;color:var(--text)}
+.addrow .sub{font-size:11px;color:var(--dim2)}
+.addrow .or{font-size:12px;color:var(--dim2);padding:0}
+.stepin{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px;padding:8px 10px;border:1px dashed rgba(77,214,193,.35);border-radius:8px;background:rgba(77,214,193,.04);font-size:12px}
+.stepin label{color:var(--dim);display:flex;align-items:center;gap:6px}
+.stepin input{width:88px;font-family:var(--mono);font-size:12px;padding:4px 7px}
+.stepin .hint{flex:1;min-width:180px}
+.stepin .lb{font-size:10.5px;letter-spacing:.1em;color:var(--dim2);min-width:56px}
+.stepin .arrow{color:var(--dim2)}
+.stepin .res{font-size:12.5px;color:var(--dim)}
+.stepin .res b{color:var(--acc2);font-family:var(--mono);font-size:14px}
+.stepin.done{border-style:solid;border-color:rgba(90,209,154,.4);background:rgba(90,209,154,.06)}
+.stepin.done b{color:var(--ok)}
+.viewbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:12px;color:var(--dim)}
+.brieflist{margin:2px 0 0;padding-left:18px;font-size:13px;line-height:1.9}
+.brieflist li::marker{color:var(--acc)}
+.mini{font-size:12px;color:var(--dim);line-height:1.75}
+.mini b{color:var(--acc2);font-family:var(--mono);font-weight:600}
+.sum{border:1px solid rgba(77,214,193,.35);background:rgba(77,214,193,.055);border-radius:11px;padding:13px 14px;margin-bottom:14px}
+.sum .big{font-size:22px;font-family:var(--mono);color:var(--acc);line-height:1.2}
+.sum .big.bad{color:var(--danger)}
+.sum .meta{font-size:12px;color:var(--dim);margin-top:6px}
+.bar{height:7px;border-radius:4px;background:#0b1119;overflow:hidden;margin:9px 0 3px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4dd6c1,#9ce8c6)}
+.bar i.bad{background:linear-gradient(90deg,#ff6b6b,#ff9d6b)}
+.warnbox{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.warnbox div{font-size:12.5px;padding:7px 10px;border-radius:7px;background:rgba(245,197,66,.08);border-left:2px solid var(--warn);color:#f3d78a}
+.warnbox div.bad{background:rgba(255,107,107,.08);border-color:var(--danger);color:#ffb3b3}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+.dim2{color:var(--dim2);font-size:11.5px}
+details.tbl{margin-top:10px}
+details.tbl>summary{cursor:pointer;font-size:11.5px;color:var(--dim2);list-style:none}
+details.tbl>summary::-webkit-details-marker{display:none}
+details.tbl>summary::before{content:"▸ ";color:var(--acc)}
+details.tbl[open]>summary::before{content:"▾ "}
+.tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.05);color:var(--dim);margin-left:6px}
+.tag.bad{background:rgba(255,107,107,.1);color:#ffb3b3}
+footer{margin-top:26px;color:var(--dim2);font-size:11.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:14px}
+.ftr-row{margin-bottom:5px}
+.ftr-row b{color:var(--dim)}
+.ftr-row .copy{margin-top:8px}
+details.howto{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 16px;margin-bottom:14px;font-size:12.5px}
+details.howto>summary{cursor:pointer;color:var(--dim);list-style:none}
+details.howto>summary::-webkit-details-marker{display:none}
+details.howto>summary::before{content:"▸ ";color:var(--acc)}
+details.howto[open]>summary::before{content:"▾ "}
+details.howto ol{margin:10px 0 6px;padding-left:20px;line-height:1.9;color:#c4d3e2}
+details.howto b{color:var(--acc2)}
+.empty{color:var(--dim2);font-size:12.5px;text-align:center;padding:30px 0;line-height:2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="badge">Probably Stolen</span>
+      <h1>深空当铺 · 化学流程计算器</h1>
+    </div>
+    <div class="unit-toggle" id="unitToggle">
+      <button data-unit="ml" class="on">毫升 ml</button>
+      <button data-unit="ul">微升 µL</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <details class="howto">
+    <summary>怎么用（3 步）</summary>
+    <ol>
+      <li><b>起始料</b>：照着成分光谱仪填。左边填占比、右边填体积，填一边另一边自动换算；糊（或 N-羟甲基碱）必填。</li>
+      <li><b>试剂纯度</b>：把手上这瓶酸、脂合剂、还原剂的有效 % 填上；没填全「计算」点不动。</li>
+      <li><b>计算</b>：两部分锁定并折叠，下面按顺序列出每一步加多少、带入什么杂质，最后给份数和纯度。要改就点「更正」。</li>
+    </ol>
+    <p class="dim2">所有数据只在本地计算，不上传、不联网。</p>
+  </details>
+
+  <div class="toolbar">
+    <div class="trow">
+      <label>成型机模组
+        <select id="fModule">
+          <option value="0" selected>0 个（污染 12%）</option>
+          <option value="1">1 个（污染 6%）</option>
+          <option value="2">2 个（污染 3%）</option>
+          <option value="3">3 个（污染 1%）</option>
+          <option value="4">4 个（污染 0%）</option>
+        </select>
+      </label>
+      <label>目标纯度 <input type="number" id="fTarget" min="0" max="100" step="0.01" placeholder="留空=不限"> %</label>
+    </div>
+    <div class="trow actions">
+      <button id="btnCalc" class="primary">计算</button>
+      <button id="btnFix" class="ghost" disabled>更正</button>
+      <span class="hint" id="calcHint">填好后点「计算」，起始料和试剂会锁定</span>
+    </div>
+  </div>
+
+  <main class="layout">
+    <div class="duo">
+      <div class="panel" id="pStart"></div>
+      <div class="panel" id="pRea"></div>
+    </div>
+    <div class="panel" id="pFlow" style="display:none"></div>
+  </main>
+
+  <footer>
+    <div class="ftr-row">
+      <b>非官方工具</b>：玩家自制，与《深空当铺》开发方无关；配方与纯度以游戏内<a href="https://wiki.biligame.com/probablystolen/%E6%88%90%E5%88%86%E5%85%89%E8%B0%B1%E4%BB%AA" target="_blank" rel="noopener">成分光谱仪</a>读数为准。
+    </div>
+    <div class="ftr-row">
+      数据来源：<a href="https://wiki.biligame.com/probablystolen/%E5%8C%96%E5%AD%A6%E9%85%8D%E6%96%B9" target="_blank" rel="noopener">化学配方</a> ·
+      <a href="https://wiki.biligame.com/probablystolen/%E8%BF%9B%E9%98%B6%E5%8C%96%E5%AD%A6" target="_blank" rel="noopener">进阶化学</a>（BWIKI，
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>）
+    </div>
+    <div class="ftr-row">
+      本页同样以 CC BY-NC-SA 4.0 发布，<b>禁止商用</b>。山奈德片与避孕药当前无合成路径，未列入。
+    </div>
+    <div class="ftr-row">
+      <span>版本 v1.2 · 2026-11-28</span>
+      <button class="copy" id="copyLink">复制本页链接</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+// ===================== MATH START =====================
+
+const REPLACE = [0.12, 0.06, 0.03, 0.01, 0];
+
+const DRUGS = {
+  dream: {name:'梦尘', unit:'瓶', per:2, kind:'mushroom',
+    temp:'40—50 °C', tempWhy:'至少 40 °C 才开始反应，40—50 °C 之间没有热损失；超过 50 °C 菇糊分解，超过 60 °C 萃取液分解',
+    dry:'这一步只能用蒸发器：梦帽菇萃取液超过 60 °C 会分解。'},
+  nightmare: {name:'梦魇尘', unit:'瓶', per:4, kind:'mushroom',
+    temp:'40—50 °C', tempWhy:'至少 40 °C 才开始反应；超过 50 °C 菇糊分解，萃取液超过 50 °C 就开始损失',
+    dry:'这一步只能用蒸发器：梦魇帽菇萃取液超过 50 °C 会损失。'},
+  caffeine: {name:'咖啡因药片', unit:'片', per:5, kind:'coffee',
+    temp:'酒精线 50—78 °C；水线 80—100 °C', tempWhy:'酒精线 50 °C 起反应，但超过 78.37 °C 酒精会挥发，必须压在 78 °C 以下；水线 80 °C 起反应，超过 100 °C 水会挥发',
+    dry:'咖啡因不会分解，可以直接加热到 100 °C 以上把水和酒精蒸干。'},
+  fentanyl: {name:'芬太片', unit:'片', per:0.5, kind:'fentanyl',
+    temp:'110—130 °C', tempWhy:'至少 110 °C 且低于 130 °C；110—120 °C 每秒处理 2.5%，120—130 °C 每秒处理 15%；达到 130 °C 停止生成并每秒损失 2%',
+    dry:'用蒸发器去水、酒精和脂合剂；温度不要到 130 °C。'},
+  oxy: {name:'奥克莫吸注射器', unit:'支', per:4, kind:'oxy',
+    temp:'45—55 °C', tempWhy:'45—50 °C 每秒处理 5%，50—55 °C 每秒处理 10%；超过 55 °C 脂合剂开始挥发',
+    dry:'这一步只能用蒸发器：梦帽菇萃取液超过 60 °C 会分解。',
+    finish:'脂合剂不进入产物，蒸发掉即可；瓶内不挥发的杂质会留下。产物不怕热，最后也可以直接加热到 100 °C 以上把残液蒸干。'}
+};
+
+const COMP_DEFS = {
+  paste:   {label:'菇糊 / 豆糊',   stick:false, req:true},
+  extract: {label:'有效萃取液',     stick:false},
+  nmethyl: {label:'N-羟甲基碱',     stick:false, req:true},
+  stab:    {label:'稳定剂',         stick:false},
+  protein: {label:'蛋白质',         stick:false},
+  oil:     {label:'油脂',           stick:false},
+  water:   {label:'水',             stick:false},
+  alcohol: {label:'酒精',           stick:false},
+  pf:      {label:'植物质 / 碎屑',  stick:false},
+  phys:    {label:'物理污染物',     stick:false},
+  mineral: {label:'矿物质',         stick:false},
+  micro:   {label:'微生物',         stick:false},
+  chem:    {label:'化学污染物',     stick:true},
+  heavy:   {label:'重金属',         stick:true},
+  starch:  {label:'淀粉 / 其它',    stick:true},
+  caffeine:{label:'咖啡因',        stick:false},
+  fentanyl:{label:'芬太（已有）',   stick:false},
+  acid:    {label:'酸（已加入）',   stick:false, reagent:true},
+  base:    {label:'碱（已加入）',   stick:false, reagent:true},
+  fat:     {label:'脂合剂（已加入）', stick:false, reagent:true},
+  red:     {label:'还原剂（已加入）', stick:false, reagent:true}
+};
+
+const COMPS_BY_KIND = {
+  mushroom: ['paste','extract','protein','oil','water','alcohol','pf','phys','mineral','micro','chem','heavy','starch','acid','base','fat'],
+  coffee:   ['paste','caffeine','protein','oil','water','alcohol','pf','phys','mineral','micro','chem','heavy','starch','acid','base','fat'],
+  fentanyl: ['nmethyl','stab','fentanyl','water','alcohol','chem','heavy','phys','mineral','micro','starch','acid','base','red'],
+  oxy:      ['paste','extract','protein','oil','water','alcohol','pf','phys','mineral','micro','chem','heavy','starch','acid','base','fat','red']
+};
+
+// ---------- 逐次结算模拟 ----------
+
+function simMushroom(P, A, minProc, frac){
+  minProc = (minProc == null) ? 2 : minProc;
+  frac = (frac == null) ? 0.1 : frac;
+  let p = Math.max(0, P), n = 0, extract = 0;
+  const passes = [];
+  while (p > 1e-9 && n < 20000){
+    const proc = Math.min(p, Math.max(minProc, p * frac));
+    const ratio = p > 0 ? A / p : 0;
+    const conv = Math.min(0.5, 0.1 * ratio);
+    const got = proc * conv;
+    extract += got;
+    passes.push({i: ++n, before: p, proc: proc, ratio: ratio, conv: conv, got: got, after: p - proc});
+    p -= proc;
+  }
+  return {passes: passes, extract: extract, count: n};
+}
+
+function simCoffee(P, S, frac, base, capConv){
+  let p = Math.max(0, P), n = 0, caf = 0;
+  const passes = [];
+  while (p > 1e-12 && n < 20000){
+    const proc = Math.min(p, Math.max(0.001, p * frac));
+    const ratio = proc > 0 ? S / proc : 0;
+    const conv = Math.min(capConv, base * ratio);
+    const got = proc * conv;
+    caf += got;
+    passes.push({i: ++n, before: p, proc: proc, ratio: ratio, conv: conv, got: got, after: p - proc});
+    p -= proc;
+  }
+  return {passes: passes, caf: caf, count: n};
+}
+
+function halfEven(x){
+  const f = Math.floor(x), d = x - f;
+  if (d > 0.5) return f + 1;
+  if (d < 0.5) return f;
+  return (f % 2 === 0) ? f : f + 1;
+}
+
+function simFentanyl(Nul, Rul, rate){
+  let n = Math.max(0, Nul), r = Math.max(0, Rul), fent = 0, t = 0, processed = 0;
+  while (n > 1 && r > 1 && t < 100000){
+    const react = Math.min(n, r);
+    const proc = Math.min(react, Math.max(1000, rate * react));
+    fent += halfEven(0.1 * proc);
+    n -= proc; r -= halfEven(0.75 * proc); processed += proc; t++;
+  }
+  return {fent: fent, ticks: t, processed: processed, nLeft: Math.max(0,n), rLeft: Math.max(0,r)};
+}
+
+function simOxy(E, R, rate, full){
+  let e = Math.max(0, E), r = Math.max(0, R), oxy = 0, t = 0;
+  const f = Math.max(0, Math.min(1, full));
+  while (e > 1e-9 && r > 1e-9 && t < 100000){
+    const react = Math.min(e, r);
+    const proc = Math.min(react, Math.max(0.1, rate * f * react));
+    if (!(proc > 0)) break;
+    e -= proc; r -= proc; oxy += 0.6 * proc; t++;
+  }
+  return {oxy: oxy, ticks: t, eLeft: Math.max(0,e), rLeft: Math.max(0,r)};
+}
+
+// 保留足够小数位，避免玩家按显示值取料时损失
+function num(v){
+  if (v == null || !isFinite(v)) return '—';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  const trim = (s) => s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  if (a >= 1000) return trim(v.toFixed(1));
+  if (a >= 100) return trim(v.toFixed(2));
+  if (a >= 1) return trim(v.toFixed(3));
+  if (a >= 0.01) return trim(v.toFixed(4));
+  return v.toPrecision(3);
+}
+
+// ---------- 主流程 ----------
+// 顺序：① 加酸碱 → ② 加溶剂+加热萃取 → ③ 蒸发 → ④ 过滤 → ⑤ 反应 → ⑥ 收尾 → ⑦ 成型
+function compute(s){
+  const d = DRUGS[s.drug] || DRUGS.dream;
+  const c = s.comps || {};
+  const rea = s.rea || {};
+  const mod = Math.max(0, Math.min(4, s.module|0));
+  const cap = 1 - REPLACE[mod];
+  const U = s.unit === 'ul' ? 'µL' : 'ml';
+  const k = s.unit === 'ul' ? 1000 : 1;
+  const P2 = function(v){ return num(v * k) + ' ' + U; };
+  const target = (s.target > 0 && s.target <= 100) ? s.target / 100 : null;
+
+  const out = {steps: [], warns: [], sum: null, d: d, cap: cap, mod: mod, order: []};
+  const imp = {chem:0, heavy:0, starch:0};
+  const addImp = function(o){ for (const x in o) imp[x] = (imp[x] || 0) + o[x]; };
+  addImp({chem: c.chem || 0, heavy: c.heavy || 0, starch: c.starch || 0});
+
+  const P = c.paste || 0;
+  const E0 = c.extract || 0;
+  const N0 = c.nmethyl || 0;
+  const S0 = c.stab || 0;
+  const alc0 = c.alcohol || 0;
+  const water0 = c.water || 0;
+
+  let eff = 0, totalAlc = alc0, totalWater = water0, fatCat = 0;
+  let extractCount = 0, plantLeft = 0;
+
+  const useAcid = s.acidBase !== 'base';
+  const rAB = useAcid ? (rea.acid || {}) : (rea.base || {});
+  const abLabel = useAcid ? '酸' : '碱';
+  const protein = c.protein || 0;
+  let acidAlc = 0, acidWater = 0;
+
+  const S = {};  // 步骤槽
+
+  // ===== ① 加酸/碱 =====
+  let abNeed = 0, abReason = '';
+  if (d.kind === 'fentanyl'){ abNeed = 0.1 * S0; abReason = '稳定剂'; }
+  else { abNeed = protein; abReason = '蛋白质'; }
+
+  const abHave = useAcid ? (c.acid || 0) : (c.base || 0);   // 起始料里已经倒进去的
+  const abAdd = Math.max(0, abNeed - abHave);
+
+  if (abNeed > 0 && abAdd > 0 && (rAB.eff || 0) > 0){
+    const raw = abAdd / (rAB.eff / 100);          // 还要补加的酸（按液体体积算）
+    // 游戏里只能加整毫升，所以拆成「整毫升」+「1 ml 兑 100 ml 的稀液」
+    let whole = Math.floor(raw + 1e-9);
+    let dilInt = Math.round((raw - whole) * 100);
+    if (dilInt >= 100){ whole += 1; dilInt -= 100; }
+    const acidFromDil = dilInt / 100;             // 稀液里带进来的酸
+    const diluentVol = dilInt - acidFromDil;      // 稀液里稀释剂的部分
+    acidAlc = (s.dilAlc != null && isFinite(s.dilAlc) && s.dilAlc >= 0)
+      ? Math.min(s.dilAlc, diluentVol) : diluentVol * 0.7;
+    acidWater = Math.max(0, diluentVol - acidAlc);
+    const abChem = raw * (rAB.chem || 0) / 100;
+    const abHeavy = raw * (rAB.heavy || 0) / 100;
+    addImp({chem: abChem, heavy: abHeavy});
+    // 稀液里的水直接计入蒸发；酒精由玩家在第 1 步填写现存量
+    totalWater += acidWater;
+
+    const added = whole + dilInt;
+    const baseVol = Object.keys(c).reduce(function(s2, k2){ return s2 + (c[k2] || 0); }, 0);
+    const afterVol = ((s.vesselTotal > 0) ? s.vesselTotal : baseVol) + added;
+    const acidActually = whole + acidFromDil;
+
+    const rows = [
+      [abReason + '（光谱仪读数）', P2(abNeed)],
+      ['按 1∶1 需要的有效' + abLabel, P2(abNeed)],
+      ['料液里已有' + abLabel, P2(abHave)],
+      ['还需要补加', P2(abAdd)],
+      ['　折成 ' + num(rAB.eff) + '% 的' + abLabel, P2(raw)],
+      ['　推荐先加', P2(whole)]
+    ];
+    if (dilInt > 0){
+      rows.push(['　再取 1 ml ' + abLabel + ' 兑水或酒精到 100 ml，加', P2(dilInt)]);
+      rows.push(['　稀液大约带进的酒精', P2(acidAlc)]);
+      rows.push(['　稀液带进的水', P2(acidWater)]);
+      rows.push(['两次合计加入液体', P2(added)]);
+    }
+    rows.push(['实际加进去的' + abLabel, P2(acidActually)]);
+    rows.push(['带入化学污染物', P2(abChem)]);
+    rows.push(['带入重金属', P2(abHeavy)]);
+    rows.push(['加完后料液总量', P2(afterVol)]);
+
+    const addEntries = [];
+    if (whole > 0) addEntries.push({v: P2(whole), n: abLabel});
+    if (dilInt > 0) addEntries.push({v: P2(dilInt), n: '稀液（1 ml ' + abLabel + ' → 100 ml）'});
+
+    let howto = '先加 <b>' + num(whole) + ' ml</b> ' + abLabel;
+    if (dilInt > 0){
+      howto += '；再取 <b>1 ml</b> ' + abLabel + '，兑水或酒精到 100 ml（稀释 100 倍），加 <b>' + num(dilInt) + ' ml</b>';
+    }
+    howto += '。游戏里只能加整毫升，小数部分就靠这一步补。未反应的' + abReason + '或' + abLabel + '会留在溶液中。';
+    howto += '<br>加完后料液总量约 <b>' + num(afterVol) + ' ml</b>。';
+
+    const brief1 = [];
+    if (whole > 0) brief1.push('先加 <b>' + num(whole) + ' ml</b> ' + abLabel);
+    if (dilInt > 0) brief1.push('再取 1 ml ' + abLabel + ' 兑水或酒精到 100 ml，加 <b>' + num(dilInt) + ' ml</b>');
+    if (dilInt > 0) brief1.push('稀液大约带进 <b>' + num(acidAlc) + ' ml</b> 酒精，加完后把起始料的酒精改成当前总量');
+
+    S.ab = {
+      title: (d.kind === 'fentanyl' ? '加' + abLabel + '，去除稳定剂' : '加' + abLabel + '，沉淀' + abReason),
+      temp: '常温，不用加热',
+      add: addEntries,
+      alcBox: (dilInt > 0) ? {cur: alc0, add: acidAlc, expect: alc0 + acidAlc, totalAfter: afterVol} : null,
+      rows: rows,
+      brief: brief1,
+      note: '<b>操作方法：</b>' + howto + (d.kind === 'fentanyl'
+        ? '<br>体系内酸碱保持不超过 2 ml，逐量加，稳定剂归零后把碎屑滤掉，余下的酸碱互相中和。'
+        : '<br>碎屑留到萃取结束后一起过滤。')
+    };
+  } else if (abNeed > 0 && abAdd <= 1e-9){
+    S.ab = {
+      title: (d.kind === 'fentanyl' ? '加' + abLabel + '，去除稳定剂' : '加' + abLabel + '，沉淀' + abReason),
+      temp: '常温，不用加热',
+      rows: [
+        [abReason + '（光谱仪读数）', P2(abNeed)],
+        ['按 1∶1 需要的有效' + abLabel, P2(abNeed)],
+        ['料液里已有' + abLabel, P2(abHave)],
+        ['还需要补加', '0（已经够了）']
+      ],
+      brief: ['料液里已有 <b>' + num(abHave) + ' ml</b> ' + abLabel + '，不用再加'],
+      note: '起始料里已经倒进去的' + abLabel + '够用，这一步不用再加。'
+    };
+  } else if (abNeed > 0){
+    S.ab = {
+      title: (d.kind === 'fentanyl' ? '加' + abLabel + '，去除稳定剂' : '加' + abLabel + '，沉淀' + abReason),
+      temp: '常温，不用加热',
+      rows: [
+        [abReason + '（光谱仪读数）', P2(abNeed)],
+        ['按 1∶1 需要的有效' + abLabel, P2(abNeed)],
+        ['料液里已有' + abLabel, P2(abHave)],
+        ['还需要补加', P2(abAdd)]
+      ],
+      brief: ['需要补 <b>' + num(abAdd) + ' ml</b> 有效' + abLabel + '，但左侧还没填' + abLabel + '的浓度'],
+      note: '左侧「试剂纯度」里把' + abLabel + '的有效浓度填上，这里才能算出要倒多少。'
+    };
+  }
+  // 芬太没有萃取，酸碱里的水直接进蒸发
+  // 料液里的酒精总量：玩家在第 1 步填了就用它，否则用起始料 + 稀液估算
+  const curAlc = (s.curAlc != null && isFinite(s.curAlc) && s.curAlc >= 0) ? s.curAlc : null;
+  const alcoholBase = (curAlc != null) ? curAlc : (alc0 + acidAlc);
+  totalAlc = alcoholBase;
+
+  // ===== ② 加溶剂 + 加热萃取 =====
+  let extractStep = null;
+  if ((d.kind === 'mushroom' || d.kind === 'oxy') && P > 0){
+    const needA = 5 * P;
+    const haveA = alcoholBase;
+    const addA = Math.max(0, needA - haveA);
+    const alcLiq70 = addA / 0.7;
+    const sim = simMushroom(P, Math.max(needA, haveA));
+    extractCount = sim.count;
+    plantLeft = P - sim.extract;
+    eff = sim.extract;
+    extractStep = {
+      title: '② 加酒精，加热萃取',
+      temp: d.temp + '（' + d.tempWhy + '）',
+      rows: [
+        ['菇糊（有效原料）', P2(P)],
+        ['需要有效酒精（糊∶酒精 = 1∶5）', P2(needA)],
+        ['料液里已有酒精', P2(haveA)],
+        ['还需要补加', P2(addA)],
+        ['　用 70% 酒精液', P2(alcLiq70)],
+        ['　用纯酒精', P2(addA)],
+        ['单次处理量（当前糊 10%，≥2 ml）', P2(Math.min(P, Math.max(2, P * 0.1)))],
+        ['结算次数', sim.count + ' 次'],
+        ['产出萃取液', P2(sim.extract)],
+        ['产出植物质（等会儿滤掉）', P2(plantLeft)]
+      ],
+      add: [{v: P2(alcLiq70), n: '70% 酒精液', altV: P2(addA), altN: '纯酒精'}, {v: d.temp, n: '加热'}],
+      conv: {need: addA},
+      brief: [
+        '补 <b>' + num(addA) + ' ml</b> 有效酒精 ＝ ' + num(alcLiq70) + ' ml 70% 酒精液，或 ' + num(addA) + ' ml 纯酒精',
+        '加热到 <b>' + d.temp + '</b>，等菇糊耗尽（约 ' + sim.count + ' 次结算）'
+      ],
+      note: '酒精不参与反应、不会被消耗，全程保持 5 倍以上即可。',
+      passes: sim.passes
+    };
+  } else if (d.kind === 'oxy' && P === 0){
+    eff = E0;
+  }
+
+  // ===== 咖啡因 =====
+  if (d.kind === 'coffee'){
+    const caf0 = c.caffeine || 0;                      // 豆糊里本来就带的咖啡因
+    if (P > 0){
+    const route = s.route === 'water' ? 'water' : 'alcohol';
+    const convMax = route === 'alcohol' ? 0.75 : 0.125;
+    const frac = route === 'alcohol' ? 0.15 : 0.05;
+    const base = route === 'alcohol' ? 0.15 : 0.025;
+    const needS = (route === 'alcohol' ? 0.75 : 1.0) * P;
+    const haveS = route === 'alcohol' ? alcoholBase : water0;
+    const addS = Math.max(0, needS - haveS);
+    const req70 = addS / 0.7;
+    const sim = simCoffee(P, Math.max(needS, haveS), frac, base, convMax);
+    eff = caf0 + sim.caf;
+    const coffeeTemp = route === 'alcohol' ? '50—78 °C' : '80—100 °C';
+    const coffeeWhy = route === 'alcohol'
+      ? '50 °C 起反应；超过 78.37 °C 酒精就开始挥发，所以上限卡在 78 °C'
+      : '80 °C 起反应；超过 100 °C 水就开始挥发';
+    const cRows = [
+      ['咖啡豆糊', P2(P)],
+      ['　豆糊里原有的咖啡因', P2(caf0)],
+      ['需要的有效' + (route === 'alcohol' ? '酒精' : '水'), P2(needS)],
+      ['料液里已有', P2(haveS)],
+      ['还需要补加', P2(addS)]
+    ];
+    if (route === 'alcohol'){
+      cRows.push(['　用 70% 酒精液', P2(req70)]);
+      cRows.push(['　用纯酒精', P2(addS)]);
+    } else {
+      cRows.push(['实际要倒的水', P2(addS)]);
+    }
+    cRows.push(['单次处理量', P2(Math.min(P, Math.max(0.001, P * frac)))]);
+    cRows.push(['结算次数', sim.count + ' 次']);
+    cRows.push(['新增咖啡因', P2(sim.caf)]);
+    cRows.push(['咖啡因合计', P2(eff)]);
+    extractStep = {
+      title: '② 加' + (route === 'alcohol' ? '酒精' : '水') + '，加热萃取',
+      temp: coffeeTemp + '（' + coffeeWhy + '）',
+      add: route === 'alcohol'
+        ? [{v: P2(req70), n: '70% 酒精液', altV: P2(addS), altN: '纯酒精'}, {v: coffeeTemp, n: '加热'}]
+        : [{v: P2(addS), n: '水'}, {v: coffeeTemp, n: '加热'}],
+      conv: route === 'alcohol' ? {need: addS} : null,
+      rows: cRows,
+      brief: route === 'alcohol'
+        ? ['补 <b>' + num(addS) + ' ml</b> 有效酒精 ＝ ' + num(req70) + ' ml 70% 酒精液，或 ' + num(addS) + ' ml 纯酒精',
+           '加热到 <b>' + coffeeTemp + '</b>，等豆糊耗尽（约 ' + sim.count + ' 次结算）']
+        : ['加 <b>' + num(addS) + ' ml</b> 水', '加热到 <b>' + coffeeTemp + '</b>，等豆糊耗尽（约 ' + sim.count + ' 次结算）'],
+      note: '豆糊里原有的 ' + num(caf0) + ' ml 咖啡因会留在料液里，和新萃取的 ' + num(sim.caf) + ' ml 合计 ' + num(eff) + ' ml。',
+      passes: sim.passes
+    };
+    } else {
+      eff = E0 + caf0;                                 // 只有咖啡因、没有豆糊
+    }
+  }
+
+  // ===== 除油脂 =====
+  let defatStep = null;
+  if (d.kind !== 'fentanyl'){
+    const oil = c.oil || 0;
+    if (oil > 0 && rea.fat && rea.fat.eff > 0){
+      const fatNeed = oil / 8;
+      const fatHave = c.fat || 0;
+      const fatAdd = Math.max(0, fatNeed - fatHave);
+      const fatLiq = rea.fat.eff > 0 ? fatAdd / (rea.fat.eff / 100) : 0;
+      if (fatLiq > 0){
+        addImp({chem: fatLiq * (rea.fat.chem || 0) / 100,
+                heavy: fatLiq * (rea.fat.heavy || 0) / 100});
+      }
+      defatStep = {
+        title: '加脂合剂，沉淀油脂',
+        temp: '常温',
+        add: fatLiq > 0 ? [{v: P2(fatLiq), n: num(rea.fat.eff) + '% 脂合剂'}] : [],
+        rows: [
+          ['油脂', P2(oil)],
+          ['按 1∶8 需要的有效脂合剂', P2(fatNeed)],
+          ['料液里已有脂合剂', P2(fatHave)],
+          ['还需要补加', P2(fatAdd)],
+          ['折合脂合剂', P2(fatLiq)],
+          ['带入化学污染物', P2(fatLiq * (rea.fat.chem || 0) / 100)],
+          ['带入重金属', P2(fatLiq * (rea.fat.heavy || 0) / 100)]
+        ],
+        brief: [fatLiq > 0
+          ? '加 <b>' + num(fatLiq) + ' ml</b> 脂合剂，沉淀油脂'
+          : '料液里已有 <b>' + num(fatHave) + ' ml</b> 脂合剂，够沉淀这批油脂，不用再加'],
+        note: '脂合剂和油脂反应成不溶性碎屑，之后过滤掉。'
+      };
+    }
+  }
+
+  // ===== ④ 过滤 =====
+  let filterStep = null;
+  const filt = [];
+  if (P > 0) filt.push(['植物质', P2(plantLeft)]);
+  if (protein > 0) filt.push(['蛋白质沉淀（碎屑）', P2(protein)]);
+  if (S0 > 0) filt.push(['稳定剂碎屑', P2(S0)]);
+  if (c.phys > 0) filt.push(['物理污染物', P2(c.phys)]);
+  if (c.mineral > 0) filt.push(['矿物质', P2(c.mineral)]);
+  if (filt.length && (P > 0 || N0 > 0 || eff > 0)){
+    filterStep = {
+      title: '④ 过滤',
+      temp: '常温',
+      rows: filt,
+      brief: ['用韧棉织物粗滤大颗粒', '再用滤水器细滤矿物质和物理污染物'],
+      note: '先用<b>韧棉织物</b>粗滤大颗粒，再用<b>滤水器</b>细滤矿物质和物理污染物。'
+    };
+  }
+
+  // ===== ⑤ 反应 =====
+  let reactStep = null, finishStep = null;
+  if (d.kind === 'oxy' && eff > 0){
+    const redEff = eff;
+    const redQ = (rea.red && rea.red.eff) || 0;
+    const redHave = c.red || 0;
+    const redAdd = Math.max(0, redEff - redHave);
+    const redLiq = redQ > 0 ? redAdd / (redQ / 100) : 0;
+    addImp({chem: redLiq * ((rea.red && rea.red.chem) || 0) / 100,
+            heavy: redLiq * ((rea.red && rea.red.heavy) || 0) / 100});
+
+    const fatRate = eff * 0.25;
+    const fatChem = (rea.fat && rea.fat.chem) || 0;
+    const fatHeavy = (rea.fat && rea.fat.heavy) || 0;
+    const impPerMl = (fatChem + fatHeavy) / 100;
+    const res0 = imp.chem + imp.heavy + imp.starch;
+    let fatMax = Infinity;
+    if (target && impPerMl > 0) fatMax = Math.max(0, (eff * cap / target - eff - res0) / impPerMl);
+    const fatUse = Math.min(fatRate, fatMax);
+    const fatHave = c.fat || 0;
+    const fatAdd = Math.max(0, fatUse - fatHave);
+    const fatPresent = Math.min(fatRate, fatHave + fatAdd);
+    const speed = fatRate > 0 ? Math.max(0, Math.min(1, fatPresent / fatRate)) : 0;
+    if (!(fatPresent > 0)){
+      out.warns.push({bad:true, text:'按当前目标纯度，残留预算已经用光，脂合剂一滴都不能加；没有脂合剂就不会生成奥克莫吸。要么放宽目标纯度，要么先把还原剂的化学污染物/重金属降下来。'});
+    }
+    const sim = simOxy(eff, redEff, 0.10, speed);
+    const simSlow = simOxy(eff, redEff, 0.05, speed);
+    addImp({chem: fatAdd * fatChem / 100, heavy: fatAdd * fatHeavy / 100});
+    fatCat = fatPresent;
+
+    reactStep = {
+      title: '⑤ 加还原剂和脂合剂，生成奥克莫吸',
+      temp: d.temp + '（' + d.tempWhy + '）',
+      add: [{v: P2(redLiq), n: num(redQ) + '% 还原剂'},
+            {v: P2(fatAdd), n: '脂合剂（催化）'}],
+      rows: [
+        ['有效萃取液', P2(eff)],
+        ['按 1∶1 需要的有效还原剂', P2(redEff)],
+        ['料液里已有还原剂', P2(redHave)],
+        ['还需要补加还原剂', P2(redAdd)],
+        ['　折合还原剂', P2(redLiq)],
+        ['脂合剂满速用量（萃取液 1/4）', P2(fatRate)],
+        ['按目标纯度最多能加', isFinite(fatMax) ? P2(fatMax) : '不受限'],
+        ['料液里已有脂合剂', P2(fatHave)],
+        ['还需要补加脂合剂', P2(fatAdd)],
+        ['相对反应速度', (speed * 100).toFixed(1) + '%'],
+        ['理论产量（0.6 倍）', P2(eff * 0.6)],
+        ['按当前速度实际产量', P2(sim.oxy)],
+        ['耗时（50—55 °C）', sim.ticks + ' 秒'],
+        ['耗时（45—50 °C）', simSlow.ticks + ' 秒'],
+        ['生成碎屑（过滤掉）', P2(sim.oxy / 0.6 * 0.4)],
+        ['带入化学污染物', P2(fatAdd * fatChem / 100)],
+        ['带入重金属', P2(fatAdd * fatHeavy / 100)]
+      ],
+      brief: [
+        '加 <b>' + num(redLiq) + ' ml</b> 还原剂',
+        '加 <b>' + num(fatAdd) + ' ml</b> 脂合剂',
+        '保持 <b>' + d.temp + '</b>，约 ' + sim.ticks + ' 秒'
+      ],
+      note: ((fatAdd < fatRate - 1e-9)
+        ? '为了把纯度压在目标以上刻意少加：反应变慢，但成品更干净。脂合剂不被消耗，最后会蒸掉，但瓶里不挥发的杂质会留下。'
+        : '加到 1/4 就是满速，再加不会更快，只会多带杂质。')
+        + '<br>酒精不能超过混合物总体积的 10%，超了先蒸掉一部分再反应。'
+    };
+    eff = sim.oxy;
+
+    finishStep = {
+      title: '蒸发，去掉脂合剂',
+      rows: [
+        ['要去除的脂合剂', P2(fatCat)]
+      ],
+      brief: ['蒸发掉 <b>' + num(fatCat) + ' ml</b> 脂合剂'],
+      note: d.finish || d.dry
+    };
+  }
+
+  if (d.kind === 'fentanyl'){
+    const fent0 = c.fentanyl || 0;                       // 料液里本来就有的芬太（收购现成片重新配平）
+    eff = fent0;
+    if (N0 > 0){
+    const redEff = 0.75 * N0;
+    const redQ = (rea.red && rea.red.eff) || 0;
+    const redHave = c.red || 0;
+    const redAdd = Math.max(0, redEff - redHave);
+    const redLiq = redQ > 0 ? redAdd / (redQ / 100) : 0;
+    addImp({chem: redLiq * ((rea.red && rea.red.chem) || 0) / 100,
+            heavy: redLiq * ((rea.red && rea.red.heavy) || 0) / 100});
+    const sim = simFentanyl(N0 * 1000, redEff * 1000, 0.15);
+    const simSlow = simFentanyl(N0 * 1000, redEff * 1000, 0.025);
+    eff = fent0 + sim.fent / 1000;
+    reactStep = {
+      title: '③ 加还原剂，生成芬太',
+      temp: d.temp + '（' + d.tempWhy + '）',
+      add: [{v: P2(redLiq), n: num(redQ) + '% 还原剂'}],
+      rows: [
+        ['N-羟甲基碱（已去稳定剂）', P2(N0)],
+        ['按 1∶0.75 需要的有效还原剂', P2(redEff)],
+        ['料液里已有还原剂', P2(redHave)],
+        ['还需要补加还原剂', P2(redAdd)],
+        ['　折合还原剂', P2(redLiq)],
+        ['原有芬太', P2(fent0)],
+        ['新生成芬太', P2(sim.fent / 1000)],
+        ['芬太合计', P2(eff)],
+        ['耗时（120—130 °C）', sim.ticks + ' 秒'],
+        ['耗时（110—120 °C）', simSlow.ticks + ' 秒'],
+        ['反应后剩余 N-羟甲基碱', P2(sim.nLeft / 1000)]
+      ],
+      brief: [
+        '加 <b>' + num(redLiq) + ' ml</b> 还原剂',
+        '保持 <b>' + d.temp + '</b>，约 ' + sim.ticks + ' 秒'
+      ],
+      note: '芬太高度浓缩，料液里原本微量的重金属到这里会占很大比例，纯度主要被它拖住。'
+    };
+    }
+  }
+
+  // ===== ⑥/⑦ 成型 =====
+  const resTotal = (imp.chem || 0) + (imp.heavy || 0) + (imp.starch || 0);
+  const purity = (eff + resTotal) > 0 ? (eff / (eff + resTotal)) * cap : null;
+  const units = eff > 0 ? Math.floor((eff + resTotal) / d.per) : 0;
+
+  const moldStep = eff > 0 ? {
+    title: '成型',
+    rows: [
+      ['有效成分', P2(eff)],
+      ['残留杂质', P2(resTotal)],
+      ['模组污染替换', (REPLACE[mod] * 100) + '%'],
+      ['可成型份数', units + ' ' + d.unit],
+      ['成品纯度', purity == null ? '—' : (purity * 100).toFixed(2) + '%'],
+      ['纯度上限（纯料）', (cap * 100).toFixed(0) + '%']
+    ],
+    brief: [
+      '在成型机选择「' + d.name + '」，每' + d.unit + '消耗 ' + d.per + ' ml',
+      '共 <b>' + units + ' ' + d.unit + '</b>，纯度 ' + (purity == null ? '—' : (purity * 100).toFixed(2) + '%')
+    ],
+    note: '每' + d.unit + '消耗 ' + d.per + ' ml 混合物；纯度 = 有效成分 ÷ 成品全部成分。' + (d.dry ? '<br>' + d.dry : '')
+  } : null;
+
+  // 严格顺序拼装
+  out.steps = [S.ab, extractStep, defatStep, filterStep, reactStep, finishStep, moldStep].filter(Boolean);
+  // 芬太没有萃取，蒸发要排在过滤后面
+  if (d.kind === 'fentanyl'){
+    out.steps = [S.ab, filterStep, reactStep, moldStep].filter(Boolean);
+  }
+  out.steps.forEach(function(st, i){ st.title = st.title.replace(/^[①-⑦]\s*/, '') ; });
+
+  out.sum = (eff > 0) ? {
+    units: units, eff: eff, res: resTotal, purity: purity,
+    target: target, over: (target != null && purity != null && purity < target - 1e-9), cap: cap
+  } : null;
+
+  if (P > 0 && eff > 0 && (alc0 + acidAlc) > 5 * P + 1e-6){
+    out.warns.push({bad:false, text:'料液里的酒精已经超过糊量的 5 倍，再加不会提高产率，只会增加蒸发量。'});
+  }
+  if (target != null && purity != null && purity < target - 1e-9){
+    const maxRes = eff * cap / target - eff;
+    out.warns.push({bad:true, text:'纯度 ' + (purity*100).toFixed(2) + '% 达不到 ' + (target*100).toFixed(1) + '%。残留杂质必须 ≤ ' + P2(Math.max(0, maxRes)) + '，现在还多 ' + P2(resTotal - Math.max(0, maxRes)) + '。'});
+  }
+  if (target != null && target > cap + 1e-9){
+    out.warns.push({bad:true, text:'目标纯度高于当前模组的上限 ' + (cap*100).toFixed(0) + '%，先把成型机模组加满。'});
+  }
+  // 试剂没填就提示
+  const missing = [];
+  if (abNeed > 0 && !(rAB.eff > 0)) missing.push(abLabel + '的有效浓度');
+  if (N0 > 0 && !(rea.red && rea.red.eff > 0)) missing.push('还原剂的浓度');
+  if ((c.oil || 0) > 0 && !(rea.fat && rea.fat.eff > 0)) missing.push('脂合剂的浓度');
+  if (missing.length) out.warns.unshift({bad:true, text:'这些还没填：' + missing.join('、') + '。相关步骤的用量会算成 0。'});
+
+  out._meta = {acidAlc: acidAlc, plantLeft: plantLeft};
+  return out;
+}
+
+if (typeof globalThis !== 'undefined'){
+  globalThis.CHEM = {compute:compute, simMushroom:simMushroom, simCoffee:simCoffee,
+    simFentanyl:simFentanyl, simOxy:simOxy, num:num, DRUGS:DRUGS};
+}
+// ===================== MATH END =====================
+
+/* ================== 界面 ================== */
+
+const state = {
+  drug:'dream', unit:'ml', module:0, target:0,
+  totalFixed:false, total:0, dilAlc:null, view:'full',
+  locked:false, show1:false, show2:false, curAlc:null, alcMode:'vol', alcTotal:null, alcPct:null, convPure:null, conv70:null,
+  comps:{},
+  rea:{
+    acid:{eff:null, chem:null, heavy:null},
+    base:{eff:null, chem:null, heavy:null},
+    fat:{eff:null, chem:null, heavy:null},
+    red:{eff:null, chem:null, heavy:null}
+  },
+  acidBase:'acid',
+  route:'alcohol'
+};
+
+function $(id){ return document.getElementById(id); }
+function toMl(v){ return state.unit === 'ul' ? v/1000 : v; }
+function fromMl(v){ return state.unit === 'ul' ? v*1000 : v; }
+function U(){ return state.unit === 'ul' ? 'µL' : 'ml'; }
+function num2(v){ return (window.CHEM && window.CHEM.num) ? window.CHEM.num(v) : String(v); }
+function rv(v){ return (v == null || !isFinite(v)) ? '' : v; }
+
+function compsList(){ return COMPS_BY_KIND[DRUGS[state.drug].kind] || []; }
+function compVal(k){ return state.comps[k] || 0; }
+function compSum(){ let s = 0; for (const k of compsList()) s += compVal(k); return s; }
+
+function resetComps(){
+  state.comps = {};
+  for (const k of compsList()) state.comps[k] = 0;
+  state.total = 0;
+}
+
+/* ---------- ① 起始料 ---------- */
+function renderStart(){
+  const list = compsList();
+  const sum = compSum();
+  const base = state.totalFixed ? state.total : sum;
+  const lock = state.locked ? ' disabled' : '';
+  if (state.locked && !state.show1){
+    const parts = [];
+    for (const k of list){
+      if (compVal(k) > 0) parts.push(COMP_DEFS[k].label.replace(/（[^）]*）/g, '') + ' ' + num2(fromMl(compVal(k))) + ' ' + U());
+    }
+    let m = '<h2><span class="n">1</span>起始料<span class="tag ok">已锁定</span><span class="act" id="expand1">展开</span></h2>';
+    m += '<div class="mini"><b>总体积 ' + num2(fromMl(base)) + ' ' + U() + '</b>'
+      + (parts.length ? ' · ' + parts.slice(0, 6).join(' · ') + (parts.length > 6 ? ' 等' : '') : ' · 空') + '</div>';
+    $('pStart').innerHTML = m;
+    $('pStart').className = 'panel locked';
+    $('pStart').onclick = function(e){ if (e.target.id === 'expand1'){ state.show1 = true; renderStart(); } };
+    return;
+  }
+  let h = '<h2><span class="n">1</span>起始料（光谱仪读数）';
+  if (state.locked){
+    h += '<span class="tag ok" style="margin-left:2px">已锁定</span><span class="act" id="collapse1">收起</span>';
+  } else {
+    h += '<span class="act" id="clearAll">清空</span>';
+  }
+  h += '</h2>';
+  h += '<div class="field"><label>总体积</label><input type="number" id="fTotal" min="0" step="0.01"' + lock + ' value="' + (state.totalFixed ? fromMl(state.total).toFixed(2) : '') + '" placeholder="' + num2(fromMl(sum)) + '"><span class="hint">' + U() + '，百分比以它为基准</span></div>';
+  h += '<div class="dim2" style="margin:-4px 0 10px">左边填占比、右边填体积，填哪一边都行，另一边自动换算。</div>';
+
+  h += '<table class="cmp"><thead><tr><th>成分</th><th>占比 %</th><th>体积 ' + U() + '</th></tr></thead><tbody>';
+  let sepDone = false, reqDone = false;
+  for (const key of list){
+    const def = COMP_DEFS[key];
+    if (!def.req && !reqDone && def.reagent !== true){
+      reqDone = true;
+      h += '<tr class="sep"><td colspan="3">以下按光谱仪读数填，没有就留空</td></tr>';
+    }
+    if (def.reagent && !sepDone){
+      sepDone = true;
+      h += '<tr class="sep"><td colspan="3">已经倒进容器的试剂（没有就留空）</td></tr>';
+    }
+    const v = compVal(key);
+    const pct = base > 0 ? v / base * 100 : 0;
+    const tags = (def.req ? '<span class="tag req">必填</span>' : '')
+      + (def.stick ? '<span class="tag bad">滤不掉</span>' : '');
+    h += '<tr class="' + (def.stick ? 'sticky' : '') + (def.reagent ? ' reg' : '') + (def.req ? ' reqrow' : '') + '"><td>' + def.label + tags + '</td>'
+      + '<td><input type="number" data-c="' + key + '" data-t="pct" min="0" step="0.01"' + lock + ' value="' + (v ? pct.toFixed(2) : '') + '" placeholder="0"></td>'
+      + '<td><input type="number" data-c="' + key + '" data-t="ml" min="0" step="0.01"' + lock + ' value="' + (v ? fromMl(v).toFixed(2) : '') + '" placeholder="0"></td></tr>';
+  }
+  h += '</tbody><tfoot><tr><td>合计</td><td id="sumPct">' + (base > 0 ? (sum / base * 100).toFixed(1) + '%' : '—') + '</td><td id="sumOut">' + num2(fromMl(sum)) + ' ' + U() + '</td></tr></tfoot></table>';
+  h += '<div class="dim2" style="margin-top:8px">带「滤不掉」的三项会原样进入成品，直接决定纯度。其余会被过滤或蒸发掉。<br>「酒精」一栏填磨碎液里现有的酒精；加酸后稀液带进的酒精，到第 1 步单独填。</div>';
+  if (state.locked){
+    h += '<div class="dim2" style="margin-top:10px;color:#a7e8c8">已锁定，点下面的「更正」可以重新编辑。</div>';
+  }
+
+  $('pStart').innerHTML = h;
+  $('pStart').className = state.locked ? 'panel locked' : 'panel';
+
+  $('pStart').onclick = function(e){
+    if (e.target.id === 'collapse1'){ state.show1 = false; renderStart(); return; }
+    if (e.target.id === 'clearAll'){ resetComps(); state.totalFixed = false; state.curAlc = null; renderStart(); syncButtons(); return; }
+  };
+
+  $('pStart').oninput = function(e){
+    const t = e.target;
+    if (t.id === 'fTotal'){
+      state.total = Math.max(0, toMl(t.value === '' ? 0 : Number(t.value)));
+      state.totalFixed = t.value !== '';
+      if (state.totalFixed){
+        for (const k of compsList()){
+          const el = document.querySelector('input[data-c="' + k + '"][data-t="pct"]');
+          if (el) el.value = compVal(k) ? (compVal(k) / state.total * 100).toFixed(2) : '';
+        }
+      }
+      syncTotals();
+      renderFlow(); return;
+    }
+    const key = t.dataset && t.dataset.c;
+    if (!key) return;
+    state.dilAlc = null;   // 起始料一变，稀液的酒精覆盖值就作废
+    state.curAlc = null;
+    const raw = t.value === '' ? 0 : Number(t.value);
+    const type = t.dataset.t;
+    const base2 = state.totalFixed ? state.total : compSum();
+    if (type === 'pct') state.comps[key] = Math.max(0, base2 * raw / 100);
+    else {
+      state.comps[key] = Math.max(0, toMl(raw));
+      if (!state.totalFixed) state.total = compSum();
+    }
+    const row = t.closest('tr');
+    if (row){
+      const sib = row.querySelector('input[data-c="' + key + '"][data-t="' + (type === 'pct' ? 'ml' : 'pct') + '"]');
+      if (sib) sib.value = (type === 'pct')
+        ? (compVal(key) ? fromMl(compVal(key)).toFixed(2) : '')
+        : (base2 > 0 && compVal(key) ? (compVal(key) / base2 * 100).toFixed(2) : '');
+    }
+    syncTotals();
+    syncButtons();
+    renderFlow();
+  };
+
+  function syncTotals(){
+    const s = compSum();
+    const b = state.totalFixed ? state.total : s;
+    const so = $('sumOut');
+    if (so) so.textContent = num2(fromMl(s)) + ' ' + U();
+    const sp = $('sumPct');
+    if (sp){
+      const p = b > 0 ? s / b * 100 : 0;
+      sp.textContent = b > 0 ? p.toFixed(1) + '%' : '—';
+      sp.style.color = (b > 0 && Math.abs(p - 100) > 0.5) ? '#f5c542' : '';
+    }
+  }
+}
+
+/* ---------- ② 试剂 ---------- */
+function renderRea(){
+  const d = DRUGS[state.drug];
+  const useAB = true;   // 四类成品都要先加酸/碱处理蛋白质或稳定剂
+  const showAlc = d.kind === 'mushroom' || d.kind === 'coffee' || d.kind === 'oxy';
+  const showFat = d.kind !== 'fentanyl';
+  const showRed = d.kind === 'oxy' || d.kind === 'fentanyl';
+  const key = state.acidBase;
+  const r = state.rea[key];
+
+  if (state.locked && !state.show2){
+    const bits = [];
+    const eff = (v) => (v == null || v === '' ? '未填' : v + '%');
+    if (useAB) bits.push((key === 'acid' ? '酸' : '碱') + ' ' + eff(rv(state.rea[key].eff)));
+    if (showFat) bits.push('脂合剂 ' + eff(rv(state.rea.fat.eff)));
+    if (showRed) bits.push('还原剂 ' + eff(rv(state.rea.red.eff)));
+    let m = '<h2><span class="n">2</span>试剂纯度<span class="tag ok">已锁定</span><span class="act" id="expand2">展开</span></h2>';
+    m += '<div class="mini">' + bits.join(' · ') + '</div>';
+    $('pRea').innerHTML = m;
+    $('pRea').className = 'panel locked';
+    $('pRea').onclick = function(e){ if (e.target.id === 'expand2'){ state.show2 = true; renderRea(); } };
+    return;
+  }
+
+  let h = '<h2><span class="n">2</span>试剂纯度'
+    + (state.locked ? '<span class="tag ok" style="margin-left:2px">已锁定</span><span class="act" id="collapse2">收起</span>' : '')
+    + '</h2>';
+
+  h += '<table class="cmp"><thead><tr><th>试剂</th><th>有效 %</th><th>化学 %</th><th>重金属 %</th></tr></thead><tbody>';
+
+  if (useAB){
+    const cls = (k) => k === key ? ' class="tr-on"' : '';
+    h += '<tr' + cls('acid') + '><td>酸' + (key === 'acid' ? '<span class="tag">本次使用</span>' : '') + '</td>'
+      + '<td><input type="number" data-r="acid.eff" min="0" max="100" step="0.01" placeholder="如 98.68" value="' + rv(state.rea.acid.eff) + '"></td>'
+      + '<td><input type="number" data-r="acid.chem" min="0" step="0.01" placeholder="如 0.5" value="' + rv(state.rea.acid.chem) + '"></td>'
+      + '<td><input type="number" data-r="acid.heavy" min="0" step="0.01" placeholder="如 0.3" value="' + rv(state.rea.acid.heavy) + '"></td></tr>';
+    h += '<tr' + cls('base') + '><td>碱' + (key === 'base' ? '<span class="tag">本次使用</span>' : '') + '</td>'
+      + '<td><input type="number" data-r="base.eff" min="0" max="100" step="0.01" placeholder="如 95" value="' + rv(state.rea.base.eff) + '"></td>'
+      + '<td><input type="number" data-r="base.chem" min="0" step="0.01" placeholder="如 1.0" value="' + rv(state.rea.base.chem) + '"></td>'
+      + '<td><input type="number" data-r="base.heavy" min="0" step="0.01" placeholder="如 0.5" value="' + rv(state.rea.base.heavy) + '"></td></tr>';
+  }
+  if (showFat){
+    h += '<tr><td>脂合剂</td><td><input type="number" data-r="fat.eff" min="0" max="100" step="0.01" placeholder="如 95" value="' + rv(state.rea.fat.eff) + '"></td>'
+      + '<td><input type="number" data-r="fat.chem" min="0" step="0.01" placeholder="0" value="' + rv(state.rea.fat.chem) + '"></td>'
+      + '<td><input type="number" data-r="fat.heavy" min="0" step="0.01" placeholder="0" value="' + rv(state.rea.fat.heavy) + '"></td></tr>';
+  }
+  if (showRed){
+    h += '<tr><td>还原剂</td><td><input type="number" data-r="red.eff" min="0" max="100" step="0.01" placeholder="如 95" value="' + rv(state.rea.red.eff) + '"></td>'
+      + '<td><input type="number" data-r="red.chem" min="0" step="0.01" placeholder="0" value="' + rv(state.rea.red.chem) + '"></td>'
+      + '<td><input type="number" data-r="red.heavy" min="0" step="0.01" placeholder="0" value="' + rv(state.rea.red.heavy) + '"></td></tr>';
+  }
+  h += '</tbody></table>';
+
+  if (useAB){
+    h += '<div class="field" style="margin-top:12px"><label>本次用</label><div class="seg" style="margin:0;width:150px">'
+      + '<button data-ab="acid" class="' + (key==='acid'?'on':'') + '">酸</button>'
+      + '<button data-ab="base" class="' + (key==='base'?'on':'') + '">碱</button>'
+      + '</div><span class="hint">只影响这一步投哪一种</span></div>';
+    h += '<div class="dim2">投加量在流程第 1 步给出：整数毫升直接倒，小数部分用「1 ml 原液兑到 100 ml」的稀液量出来。</div>';
+  }
+
+  if (d.kind === 'coffee'){
+    h += '<div class="field" style="margin-top:12px"><label>萃取路线</label><div class="seg" style="margin:0;width:220px">'
+      + '<button data-route="alcohol" class="' + (state.route!=='water'?'on':'') + '">酒精线 50—78 °C</button>'
+      + '<button data-route="water" class="' + (state.route==='water'?'on':'') + '">水线 80—100 °C</button>'
+      + '</div></div>';
+  }
+
+  if (state.locked) h = h.replace(/<input /g, '<input disabled ');
+  $('pRea').innerHTML = h;
+  $('pRea').className = state.locked ? 'panel locked' : 'panel';
+
+  $('pRea').onclick = function(e){
+    if (e.target.id === 'collapse2'){ state.show2 = false; renderRea(); return; }
+    const ab = e.target.closest('[data-ab]');
+    if (ab){ state.acidBase = ab.dataset.ab; renderRea(); syncButtons(); renderFlow(); return; }
+    const rt = e.target.closest('[data-route]');
+    if (rt){ state.route = rt.dataset.route; renderRea(); renderFlow(); return; }
+  };
+  $('pRea').oninput = function(e){
+    const ref = e.target.dataset && e.target.dataset.r;
+    if (!ref) return;
+    const parts = ref.split('.');
+    const obj = state.rea[parts[0]];
+    if (!obj) return;
+    obj[parts[1]] = Math.max(0, Number(e.target.value) || 0);
+    state.dilAlc = null;
+    state.curAlc = null;
+    syncButtons();
+    renderFlow();
+  };
+}
+
+/* ---------- ③ 流程 ---------- */
+function alcBoxHtml(st){
+  if (!st.alcBox) return '';
+  const cur = (state.curAlc != null) ? state.curAlc : null;
+  const mode = state.alcMode || 'vol';
+  let h = '<div class="stepin"><label>加完酸后料液里的酒精总量</label><div class="seg" style="margin:0;width:220px">'
+    + '<button data-alcmode="vol" data-total="' + fromMl(st.alcBox.totalAfter) + '" class="' + (mode==='vol'?'on':'') + '">按体积</button>'
+    + '<button data-alcmode="pct" data-total="' + fromMl(st.alcBox.totalAfter) + '" class="' + (mode==='pct'?'on':'') + '">按总量+占比</button>'
+    + '</div>';
+
+  if (mode === 'vol'){
+    h += '<label><input type="number" data-alc="vol" min="0" step="0.01" value="' + (cur != null ? num2(fromMl(cur)) : '') + '" placeholder="' + num2(fromMl(st.alcBox.expect)) + '"> ' + U() + '</label>';
+  } else {
+    const tot = (state.alcTotal != null) ? state.alcTotal : st.alcBox.totalAfter;
+    h += '<label>总体积 <input type="number" data-alc="total" min="0" step="0.01" value="' + num2(fromMl(tot)) + '"> ' + U() + '</label>'
+      + '<label>酒精 <input type="number" data-alc="pct" min="0" max="100" step="0.01" value="' + (state.alcPct != null ? num2(state.alcPct) : '') + '"> %</label>'
+      + '<span class="mono" style="color:#f0b35e">＝ ' + (cur != null ? num2(fromMl(cur)) + ' ' + U() : '—') + '</span>';
+  }
+  h += '<span class="hint">稀液大约带进 ' + num2(fromMl(st.alcBox.add)) + ' ' + U()
+    + '；扫描后把实际值填这里，只用于后续计算，不会改起始料。</span></div>';
+  return h;
+}
+
+function convHtml(st){
+  if (!st.conv) return '';
+  const need = st.conv.need;
+  const p = state.convPure, q = state.conv70;
+  const r1 = (p != null) ? Math.max(0, (need - toMl(p)) / 0.7) : null;
+  const r2 = (q != null) ? Math.max(0, need - toMl(q) * 0.7) : null;
+  let h = '<div class="stepin"><span class="lb">酒精换算</span>';
+  h += '<label>已加纯酒精 <input type="number" data-conv="pure" min="0" step="0.01" value="' + (p != null ? num2(fromMl(p)) : '') + '" placeholder="0"> ' + U() + '</label>'
+    + '<span class="arrow">→</span><span class="res">还需 <b>' + (r1 != null ? num2(fromMl(r1)) + ' ' + U() : '—') + '</b> 70% 酒精液</span>';
+  h += '</div>';
+  h += '<div class="stepin"><span class="lb"></span>'
+    + '<label>已加 70% 酒精 <input type="number" data-conv="70" min="0" step="0.01" value="' + (q != null ? num2(fromMl(q)) : '') + '" placeholder="0"> ' + U() + '</label>'
+    + '<span class="arrow">→</span><span class="res">还需 <b>' + (r2 != null ? num2(fromMl(r2)) + ' ' + U() : '—') + '</b> 纯酒精</span>';
+  h += '</div>';
+  return h;
+}
+
+function renderFlow(){
+  if (!state.locked){ $('pFlow').style.display = 'none'; return; }
+  $('pFlow').style.display = '';
+  const r = compute(Object.assign({}, state, {
+    vesselTotal: state.totalFixed ? state.total : 0
+  }));
+  const d = r.d;
+  let h = '<h2><span class="n">3</span>流程与产出</h2>';
+
+  if (!r.sum){
+    h += '<div class="empty">左边填一下起始料。<br>至少要有「' + (d.kind === 'fentanyl' ? 'N-羟甲基碱或芬太' : d.kind === 'oxy' ? '菇糊或萃取液' : d.kind === 'coffee' ? '豆糊或咖啡因' : '糊') + '」的数量。</div>';
+    $('pFlow').innerHTML = h;
+    return;
+  }
+
+  const sm = r.sum;
+  h += '<div class="sum"><div class="big' + (sm.over ? ' bad' : '') + '">可得 ' + sm.units + ' ' + d.unit + d.name + '</div>';
+  h += '<div class="meta">有效成分 <b class="mono">' + num2(sm.eff) + '</b> ' + U()
+    + ' · 残留杂质 <b class="mono">' + num2(sm.res) + '</b> ' + U()
+    + ' · 纯度 <b class="mono">' + (sm.purity*100).toFixed(2) + '%</b>'
+    + (sm.target != null ? '（目标 ' + (sm.target*100).toFixed(1) + '%，' + (sm.over ? '未达标' : '达标') + '）' : '')
+    + '</div>';
+  h += '<div class="bar"><i class="' + (sm.over?'bad':'') + '" style="width:' + Math.max(0, Math.min(100, sm.purity*100)) + '%"></i></div>';
+  h += '<div class="meta dim2">模组 ' + r.mod + ' 个，纯度上限 ' + (sm.cap*100).toFixed(0) + '%</div></div>';
+
+  if (r.warns.length){
+    h += '<div class="warnbox">' + r.warns.map(function(w){ return '<div class="' + (w.bad?'bad':'') + '">' + w.text + '</div>'; }).join('') + '</div>';
+  }
+
+  h += '<div class="viewbar"><span>步骤显示</span><div class="seg" style="margin:0;width:170px">'
+    + '<button data-view="brief" class="' + (state.view==='brief'?'on':'') + '">简略</button>'
+    + '<button data-view="full" class="' + (state.view!=='brief'?'on':'') + '">详细</button>'
+    + '</div></div>';
+
+  r.steps.forEach(function(st, i){
+    if (state.view === 'brief'){
+      h += '<div class="step"><h4><span class="idx">' + (i+1) + '</span>' + st.title + '</h4>';
+      if (st.add && st.add.length){
+        h += '<div class="addbox"><span class="lb">本次加入</span>';
+        st.add.forEach(function(a){
+          h += '<div class="addrow"><b>' + a.v + '</b><span class="nm">' + a.n + (a.altV ? '<span class="or">，或</span>' : '') + '</span>' + (a.altV ? '<b>' + a.altV + '</b><span class="nm">' + a.altN + '</span>' : '') + '</div>';
+        });
+        h += '</div>';
+      }
+      h += '<ul class="brieflist">' + (st.brief || []).map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
+      h += alcBoxHtml(st);
+      h += convHtml(st);
+      h += '</div>';
+      return;
+    }
+    h += '<div class="step"><h4><span class="idx">' + (i+1) + '</span>' + st.title + '</h4>';
+    if (st.temp) h += '<div class="temp">' + st.temp + '</div>';
+    if (st.add && st.add.length){
+      h += '<div class="addbox"><span class="lb">本次加入</span>';
+      st.add.forEach(function(a){
+        h += '<div class="addrow"><b>' + a.v + '</b><span class="nm">' + a.n + (a.altV ? '<span class="or">，或</span>' : '') + '</span>' + (a.altV ? '<b>' + a.altV + '</b><span class="nm">' + a.altN + '</span>' : '') + '</div>';
+      });
+      h += '</div>';
+    }
+    h += '<table>';
+    for (const row of st.rows){
+      h += '<tr><td>' + row[0] + '</td><td style="font-family:var(--mono)">' + row[1] + '</td></tr>';
+    }
+    h += '</table>';
+    if (st.alcBox) h += alcBoxHtml(st);
+    if (st.conv) h += convHtml(st);
+    if (st.note) h += '<div class="note">' + st.note + '</div>';
+    if (st.passes && st.passes.length){
+      h += '<details class="tbl"><summary>逐次结算（共 ' + st.passes.length + ' 次，展开看前 20 次）</summary><table style="margin-top:6px"><tr><th>#</th><th>当前料</th><th>本次投入</th><th>倍数</th><th>产率</th><th>产物</th></tr>';
+      st.passes.slice(0, 20).forEach(function(p){
+        h += '<tr><td>' + p.i + '</td><td>' + num2(p.before) + '</td><td>' + num2(p.proc) + '</td><td>' + p.ratio.toFixed(2) + '×</td><td>' + (p.conv*100).toFixed(1) + '%</td><td>' + num2(p.got) + '</td></tr>';
+      });
+      h += '</table></details>';
+    }
+    h += '</div>';
+  });
+
+  $('pFlow').innerHTML = h;
+  $('pFlow').onclick = function(e){
+    const vb = e.target.closest('[data-view]');
+    if (vb){ state.view = vb.dataset.view; renderFlow(); return; }
+    const mb = e.target.closest('[data-alcmode]');
+    if (mb){
+      state.alcMode = mb.dataset.alcmode;
+      if (state.alcMode === 'pct'){
+        state.alcTotal = toMl(Number(mb.dataset.total) || 0) || null;
+        if (state.curAlc != null && state.alcTotal) state.alcPct = state.curAlc / state.alcTotal * 100;
+      }
+      renderFlow(); return;
+    }
+  };
+  $('pFlow').onchange = function(e){
+    const ds = e.target.dataset || {};
+    if (ds.alc === 'vol'){
+      const v = e.target.value === '' ? null : Math.max(0, toMl(Number(e.target.value) || 0));
+      state.curAlc = v;
+      state.alcPct = null;
+      renderFlow(); return;
+    }
+    if (ds.alc === 'total'){
+      state.alcTotal = Math.max(0, toMl(Number(e.target.value) || 0));
+      state.curAlc = (state.alcPct != null) ? state.alcTotal * state.alcPct / 100 : null;
+      renderFlow(); return;
+    }
+    if (ds.alc === 'pct'){
+      state.alcPct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+      state.curAlc = (state.alcTotal != null) ? state.alcTotal * state.alcPct / 100 : null;
+      renderFlow(); return;
+    }
+    if (ds.conv === 'pure'){
+      state.convPure = e.target.value === '' ? null : Math.max(0, toMl(Number(e.target.value) || 0));
+      renderFlow(); return;
+    }
+    if (ds.conv === '70'){
+      state.conv70 = e.target.value === '' ? null : Math.max(0, toMl(Number(e.target.value) || 0));
+      renderFlow(); return;
+    }
+    const k = ds.k;
+    if (!k) return;
+    const v = e.target.value;
+    state[k] = (v === '') ? null : Math.max(0, Number(v) || 0);
+    renderFlow();
+  };
+}
+
+function renderTabs(){
+  const t = $('tabs');
+  t.innerHTML = Object.keys(DRUGS).map(function(key){
+    const d = DRUGS[key];
+    return '<button data-drug="' + key + '" class="' + (state.drug===key?'on':'') + '">'
+      + d.name + '<span class="u">每' + d.unit + ' ' + d.per + ' ml</span></button>';
+  }).join('');
+  t.onclick = function(e){
+    const b = e.target.closest('button[data-drug]');
+    if (!b || b.dataset.drug === state.drug) return;
+    state.drug = b.dataset.drug;
+    resetComps();
+    state.totalFixed = false;
+    state.locked = false;
+    state.curAlc = null;
+    state.alcTotal = null;
+    state.alcPct = null;
+    renderTabs(); renderStart(); renderRea(); renderFlow(); syncButtons();
+  };
+}
+
+function renderAll(){ renderTabs(); renderStart(); renderRea(); renderFlow(); syncButtons(); }
+
+function missingReagents(){
+  const d = DRUGS[state.drug];
+  const out = [];
+  const abKey = state.acidBase === 'base' ? 'base' : 'acid';
+  const abName = abKey === 'acid' ? '酸' : '碱';
+  if (!(state.rea[abKey].eff > 0)) out.push(abName + '的有效浓度');
+  if (d.kind === 'fentanyl' || d.kind === 'oxy'){
+    if (!(state.rea.red.eff > 0)) out.push('还原剂的浓度');
+  }
+  const needFat = d.kind === 'oxy' || ((d.kind === 'mushroom' || d.kind === 'coffee') && (compVal('oil') > 0));
+  if (needFat && !(state.rea.fat.eff > 0)) out.push('脂合剂的浓度');
+  return out;
+}
+
+function syncButtons(){
+  const b1 = $('btnCalc'), b2 = $('btnFix'), hint = $('calcHint');
+  if (!b1) return;
+  const hasData = compVal('paste') > 0 || compVal('nmethyl') > 0 || compVal('extract') > 0
+    || compVal('caffeine') > 0 || compVal('fentanyl') > 0;
+  const miss = missingReagents();
+  b1.disabled = state.locked || !hasData || miss.length > 0;
+  b2.disabled = !state.locked;
+  if (hint) hint.textContent = state.locked
+    ? '已锁定，点「更正」可以回去改起始料和试剂'
+    : (!hasData ? '先填起始料：糊或 N-羟甲基碱至少填一个'
+      : (miss.length ? '还差试剂纯度：' + miss.join('、')
+        : '填好了，点「计算」'));
+}
+
+$('btnCalc').onclick = function(){
+  state.locked = true;
+  state.show1 = false; state.show2 = false;
+  state.convPure = null; state.conv70 = null;
+  renderStart(); renderRea(); renderFlow(); syncButtons();
+};
+$('btnFix').onclick = function(){
+  state.locked = false;
+  state.show1 = true; state.show2 = true;
+  state.convPure = null; state.conv70 = null;
+  state.curAlc = null;
+  renderStart(); renderRea(); renderFlow(); syncButtons();
+};
+
+$('unitToggle').onclick = function(e){
+  const b = e.target.closest('button[data-unit]');
+  if (!b) return;
+  state.unit = b.dataset.unit;
+  Array.prototype.forEach.call($('unitToggle').children, function(x){
+    x.classList.toggle('on', x.dataset.unit === state.unit);
+  });
+  renderAll();
+};
+
+$('fModule').onchange = function(e){ state.module = Number(e.target.value); renderFlow(); };
+$('fTarget').oninput = function(e){ state.target = Math.max(0, Number(e.target.value) || 0); renderFlow(); };
+
+const linkBtn = $('copyLink');
+if (linkBtn) linkBtn.onclick = function(){
+  const btn = linkBtn, url = location.href;
+  const done = function(){
+    btn.textContent = '已复制';
+    setTimeout(function(){ btn.textContent = '复制本页链接'; }, 1500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done, function(){ window.prompt('复制这个链接：', url); });
+  } else {
+    window.prompt('复制这个链接：', url);
+  }
+};
+
+resetComps();
+renderAll();
+</script>
+</body>
+</html>

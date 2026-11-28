@@ -1,0 +1,35 @@
+MIT License
+
+Copyright (c) 2026 深空当铺 · 化学流程计算器 作者
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+补充说明（不属于 MIT 授权范围的部分）：
+
+1. 本项目的「代码」（HTML / CSS / JavaScript）按上面的 MIT 条款授权。
+
+2. 页面中的配方数据整理自 BWIKI（CC BY-NC-SA 4.0），
+   说明文字为本项目自行撰写，未复制游戏素材。
+   这部分内容按 CC BY-NC-SA 4.0 授权：署名、非商业性使用、相同方式共享。
+   因此本项目整体不得用于商业用途。
+
+3. 《Probably Stolen（深空当铺）》及其相关名称、设定的权利归
+   Questing Goose Studio 所有。本项目为非官方粉丝作品，与其无隶属关系。
